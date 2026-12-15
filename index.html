@@ -485,7 +485,68 @@ $("previewImage").src="";
 
 
 function isImageRequest(message) {
-  return /\b(generate|create|draw|make|design|banao|banado|tasveer|image|picture|photo|illustration|wallpaper|poster)\b/i.test(message);
+  const text = String(message || "").toLowerCase().trim();
+
+  const imageKeywords = [
+    // English commands
+    "generate image", "generate an image", "generate a image",
+    "generate picture", "generate a picture", "generate pic",
+    "generate a pic", "generate photo", "generate a photo",
+    "create image", "create an image", "create a picture",
+    "create picture", "create a pic", "create photo",
+    "make image", "make an image", "make picture",
+    "make a picture", "make pic", "make a pic",
+    "draw", "paint", "illustrate", "design an image",
+    "design a picture", "design a poster",
+
+    // Image and picture words
+    "image of", "picture of", "pic of", "photo of",
+    "photograph of", "illustration of", "artwork of",
+    "wallpaper of", "portrait of", "logo of",
+    "sketch of", "drawing of", "painting of",
+    "render of", "3d image of", "3d picture of",
+
+    // Short commands
+    "generate", "create", "make me", "draw me",
+    "show me a picture", "show me an image",
+    "i want an image", "i want a picture",
+    "i want a photo", "give me an image",
+    "give me a picture", "give me a photo",
+
+    // Roman Urdu / Hindi
+    "tasveer", "tasveer banao", "tasveer bana do",
+    "tasveer bana kar do", "photo banao",
+    "image banao", "pic banao", "picture banao",
+    "tasveer dikhao", "photo dikhao",
+    "ek tasveer", "ek photo", "ek pic",
+    "chitra banao", "tasveer bana",
+
+    // Urdu
+    "تصویر", "تصویر بناؤ", "تصویر بناو",
+    "تصویر بنا دو", "تصویر بنا کر دو",
+    "تصویر دکھاؤ", "تصویر بنائیں",
+    "تصویر بنا دیں", "ایک تصویر",
+    "تصویر تیار کرو", "تصویر تیار کریں",
+    "فوٹو بناؤ", "فوٹو بنا دو",
+    "عکس بناؤ", "عکس",
+
+    // Hindi
+    "तस्वीर", "तस्वीर बनाओ", "तस्वीर बना दो",
+    "फोटो बनाओ", "फोटो बना दो",
+    "चित्र बनाओ", "चित्र बना दो",
+    "एक तस्वीर", "एक फोटो",
+    "तस्वीर दिखाओ", "चित्र तैयार करो",
+
+    // Other common requests
+    "make a logo", "create a logo",
+    "generate a logo", "make a poster",
+    "create a poster", "generate a poster",
+    "make a wallpaper", "create wallpaper",
+    "generate wallpaper", "make an avatar",
+    "create avatar", "generate avatar"
+  ];
+
+  return imageKeywords.some(keyword => text.includes(keyword));
 }
 
 async function generateNovaImage(prompt, imageBase64, imageMimeType) {
