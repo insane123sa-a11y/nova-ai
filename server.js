@@ -467,7 +467,10 @@ app.post("/api/chat", optionalAuth, async (req, res) => {
 app.get("/api/health", (req, res) => {
   res.json({ status: "Nova AI running" });
 });
-
+const path = require("path");
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
 app.listen(PORT, () => {
   console.log("Nova AI running on port " + PORT);
 });
