@@ -1,0 +1,840 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova AI</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<style>
+:root{--bg:#101114;--panel:#181a20;--panel2:#22252d;--text:#f5f5f5;--muted:#a0a4ad;--accent:#ff8a00;--border:#30333c}
+body.light{--bg:#f5f6f8;--panel:#fff;--panel2:#eceef2;--text:#17191f;--muted:#626875;--border:#dfe2e8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Arial;height:100dvh;overflow:hidden}
+button{cursor:pointer;border:0;color:inherit;font-size:14px}
+.app{height:100dvh;display:flex}
+.sidebar{width:265px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:15px;gap:12px}
+.brand{font-size:23px;font-weight:bold;padding:10px 5px}.brand span{color:var(--accent)}
+.new-chat,.side-action{background:var(--panel2);padding:12px;border-radius:10px;text-align:left;width:100%}
+.history-title{color:var(--muted);font-size:12px;margin:10px 4px 0}
+.history{overflow-y:auto;flex:1}
+.chat-item{display:flex;gap:5px;padding:9px;border-radius:8px;margin:5px 0}
+.chat-item.active,.chat-item:hover{background:var(--panel2)}
+.chat-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;text-align:left}
+.chat-tools button{background:none;color:var(--muted);padding:4px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:60px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.top-actions button,.icon-btn{background:var(--panel2);padding:9px 11px;border-radius:9px}
+#topAccount{font-size:12px;color:var(--muted);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.messages{flex:1;overflow-y:auto;padding:25px 16px 35px}
+.welcome{text-align:center;margin:12vh auto 0;max-width:600px}
+.welcome h1{font-size:34px;margin-bottom:12px}.welcome h1 span{color:var(--accent)}
+.welcome p{color:var(--muted)}
+.message{max-width:850px;margin:0 auto 22px;display:flex}
+.message.user{justify-content:flex-end}
+.content{min-width:0;max-width:100%;flex:1;line-height:1.65;overflow-wrap:anywhere}
+.message.user .content{flex:initial;max-width:85%;background:var(--panel2);padding:12px 16px;border-radius:15px}
+.content p{margin-bottom:10px}
+.content pre{background:#090a0d;color:white;padding:14px;border-radius:9px;overflow-x:auto;margin:12px 0}
+.content code{background:var(--panel2);padding:2px 5px;border-radius:4px}
+.content pre code{background:none}
+.content img{max-width:100%;border-radius:10px}
+.content ul,.content ol{padding-left:22px}
+.message-actions{display:flex;gap:8px;margin-top:9px}
+.message-actions button{background:var(--panel2);color:var(--muted);border-radius:7px;padding:6px 9px;font-size:12px}
+.composer-wrap{padding:10px 16px 18px}
+.composer{max-width:850px;margin:auto;background:var(--panel);border:1px solid var(--border);border-radius:17px;padding:10px}
+.preview{display:none;padding:5px 5px 10px}
+.preview img{max-width:100px;max-height:100px;border-radius:8px}
+.preview button{background:var(--panel2);padding:5px 9px;border-radius:6px}
+.input-row{display:flex;align-items:flex-end;gap:8px}
+#userInput{flex:1;min-width:0;min-height:42px;max-height:150px;resize:none;background:transparent;color:var(--text);border:0;outline:0;padding:11px;font:16px Arial}
+.send{background:var(--accent);color:white;padding:12px 16px;border-radius:11px;font-weight:bold}
+.tool-btn{background:var(--panel2);padding:11px;border-radius:10px}
+.hint{text-align:center;color:var(--muted);font-size:11px;margin-top:9px}
+.mobile-menu{display:none}
+.modal-bg{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:center;justify-content:center;padding:15px}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:17px;padding:25px;width:100%;max-width:390px;max-height:90vh;overflow:auto}
+.modal h2{margin-bottom:18px}
+.modal input{width:100%;padding:12px;margin:7px 0 13px;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:9px;outline:none}
+.modal button{padding:11px;border-radius:9px;margin-top:8px}
+.primary{background:var(--accent);color:white;width:100%}
+.secondary{background:var(--panel2);width:100%}
+.close{float:right;background:var(--panel2)}
+#authStatus{font-size:12px;color:var(--muted);margin-top:10px;overflow-wrap:anywhere}
+#accountStatus{font-size:12px;color:var(--muted);padding:5px}
+@media(max-width:700px){
+.sidebar{position:fixed;z-index:5;left:-280px;top:0;bottom:0;transition:left .2s}
+.sidebar.open{left:0}.mobile-menu{display:inline-block}
+.topbar{padding:0 10px}.messages{padding:20px 12px}
+.welcome h1{font-size:27px}.composer-wrap{padding:8px}
+.tool-btn{padding:10px}
+}
+#accountPanel button {
+  color: #000000 !important;
+  background: #ffffff !important;
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">Nova <span>AI</span></div>
+<button class="new-chat" onclick="newChat()">＋ New chat</button>
+<div class="history-title">YOUR CHATS</div>
+<div class="history" id="historyList"></div>
+<div id="accountStatus">Guest mode</div>
+<button class="side-action" onclick="openSettings()">⚙ Settings / Account</button>
+<button class="side-action" onclick="toggleTheme()">◐ Change theme</button>
+<button class="side-action" onclick="clearAllChats()">Clear all chats</button>
+</aside>
+
+<main class="main">
+<header class="topbar">
+<div style="display:flex;align-items:center;gap:10px">
+<button class="mobile-menu icon-btn" onclick="toggleSidebar()">☰</button>
+<b>✦ Nova AI</b>
+</div>
+<div class="top-actions">
+<span id="topAccount">Guest</span>
+<button onclick="openSettings()">Login</button>
+<button onclick="newChat()">＋ New</button>
+</div>
+</header>
+
+<section class="messages" id="messages">
+<div class="welcome" id="welcome">
+<h1>Welcome to <span>Nova AI</span></h1>
+<p>Ask anything. Learn, create and explore.</p>
+</div>
+</section>
+
+<div class="composer-wrap">
+<div class="composer">
+<div class="preview" id="preview">
+<img id="previewImage" alt="Selected image">
+<button onclick="removeImage()">Remove ×</button>
+</div>
+<div class="input-row">
+<input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp" hidden>
+<button class="tool-btn" onclick="document.getElementById('imageInput').click()">📎</button>
+<textarea id="userInput" rows="1" placeholder="Message Nova AI..."></textarea>
+<button class="tool-btn" onclick="startVoiceInput()">🎤</button>
+<button class="tool-btn" onclick="readLastAnswer()">🔊</button>
+<button class="send" id="sendButton" onclick="sendMessage()">Send ↑</button>
+</div>
+</div>
+<div class="hint">Nova AI can make mistakes. Check important information.</div>
+</div>
+</main>
+</div>
+
+<div class="modal-bg" id="settingsModal">
+<div class="modal">
+<button class="close" onclick="closeSettings()">✕</button>
+<h2>⚙ Account</h2>
+<div id="accountPanel"></div>
+<button class="secondary" onclick="toggleTheme()">Change theme</button>
+<button class="secondary" onclick="closeSettings()">Close</button>
+</div>
+</div>
+
+<script>
+marked.setOptions({breaks:true,gfm:true});
+
+const $=id=>document.getElementById(id);
+const messagesEl=$("messages");
+const input=$("userInput");
+
+let chats=[];
+let currentChatId=null;
+let selectedImage=null;
+let selectedMime=null;
+let lastAnswer="";
+let controller=null;
+let isGenerating=false;
+let token=localStorage.getItem("novaToken")||"";
+let account=null;
+
+
+const API_BASE = "https://nova-ai-rho-five.vercel.app";
+
+async function api(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+
+  if (token) {
+    headers.Authorization = "Bearer " + token;
+  }
+
+  if (options.body) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(API_BASE + url, {
+    ...options,
+    headers
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || "Request failed");
+  }
+
+  return data;
+}
+
+
+function saveGuest(){
+try{
+localStorage.setItem("novaGuestChats",JSON.stringify(chats));
+}catch(e){alert("Local storage full.");}
+}
+
+function loadGuest(){
+try{
+chats=JSON.parse(localStorage.getItem("novaGuestChats")||"[]");
+if(!Array.isArray(chats))chats=[];
+}catch(e){chats=[]}
+renderHistory();
+}
+
+async function loadChats(){
+if(!account){loadGuest();return}
+try{
+const data=await api("https://nova-ai-rho-five.vercel.app/api/chats");
+chats=data.chats||[];
+renderHistory();
+}catch(error){
+alert("Could not load cloud chats: "+error.message);
+}
+}
+
+async function saveChatToCloud(chat){
+if(!account)return;
+try{
+const data=await api("https://nova-ai-rho-five.vercel.app/api/chats",{
+method:"POST",
+body:JSON.stringify({title:chat.title})
+});
+chat.id=data.chat.id;
+chat.cloud=true;
+renderHistory();
+}catch(error){
+alert("Chat save error: "+error.message);
+}
+}
+
+async function saveMessageToCloud(chat,role,text){
+if(!account||!chat.cloud)return;
+try{
+await api("https://nova-ai-rho-five.vercel.app/api/chats/"+chat.id+"/messages",{
+method:"POST",
+body:JSON.stringify({role,content:text})
+});
+}catch(error){
+alert("Message save error: "+error.message);
+}
+}
+
+function currentChat(){
+return chats.find(c=>c.id===currentChatId);
+}
+
+function newChat(){
+if(isGenerating)stopGeneration();
+currentChatId=null;
+removeImage();
+messagesEl.innerHTML=`
+<div class="welcome" id="welcome">
+<h1>Welcome to <span>Nova AI</span></h1>
+<p>Ask anything. Learn, create and explore.</p>
+</div>`;
+renderHistory();
+$("sidebar").classList.remove("open");
+input.focus();
+}
+
+async function createChat(){
+const chat={
+id:account?null:Date.now().toString(),
+title:"New chat",
+messages:[],
+cloud:false
+};
+chats.unshift(chat);
+currentChatId=chat.id;
+if(account){
+await saveChatToCloud(chat);
+currentChatId=chat.id;
+}else saveGuest();
+renderHistory();
+return chat;
+}
+
+function renderHistory(){
+const list=$("historyList");
+list.innerHTML="";
+chats.forEach(chat=>{
+const row=document.createElement("div");
+row.className="chat-item"+(chat.id===currentChatId?" active":"");
+
+const name=document.createElement("button");
+name.className="chat-name";
+name.textContent=chat.title||"New chat";
+name.onclick=()=>loadChat(chat.id);
+
+const tools=document.createElement("div");
+tools.className="chat-tools";
+
+const rename=document.createElement("button");
+rename.textContent="✎";
+rename.onclick=()=>renameChat(chat.id);
+
+const del=document.createElement("button");
+del.textContent="×";
+del.onclick=()=>deleteChat(chat.id);
+
+tools.append(rename,del);
+row.append(name,tools);
+list.append(row);
+});
+}
+
+async function loadChat(id){
+if(isGenerating)stopGeneration();
+const chat=chats.find(c=>c.id===id);
+if(!chat)return;
+currentChatId=id;
+messagesEl.innerHTML="";
+if(account&&chat.cloud){
+try{
+const data=await api("https://nova-ai-rho-five.vercel.app/api/chats/"+id+"/messages");
+chat.messages=(data.messages||[]).map(m=>({
+role:m.role==="assistant"?"model":m.role,
+text:m.content
+}));
+}catch(error){alert(error.message);return}
+}
+chat.messages.forEach(m=>addMessage(m.role,m.text,false));
+renderHistory();
+$("sidebar").classList.remove("open");
+}
+
+async function renameChat(id){
+const chat=chats.find(c=>c.id===id);
+if(!chat)return;
+const title=prompt("New chat name:",chat.title);
+if(!title||!title.trim())return;
+chat.title=title.trim().slice(0,100);
+if(account&&chat.cloud){
+try{
+await api("https://nova-ai-rho-five.vercel.app/api/chats/"+id,{
+method:"PATCH",
+body:JSON.stringify({title:chat.title})
+});
+}catch(e){alert(e.message)}
+}
+account?null:saveGuest();
+renderHistory();
+}
+
+async function deleteChat(id){
+if(!confirm("Delete this chat?"))return;
+const chat=chats.find(c=>c.id===id);
+if(account&&chat?.cloud){
+try{await api("https://nova-ai-rho-five.vercel.app/api/chats/"+id,{method:"DELETE"})}
+catch(e){alert(e.message);return}
+}
+chats=chats.filter(c=>c.id!==id);
+if(currentChatId===id)newChat();
+account?null:saveGuest();
+renderHistory();
+}
+
+function clearAllChats(){
+if(!confirm("Delete all chat history?"))return;
+const ids=chats.map(c=>c.id);
+(async()=>{
+if(account){
+for(const id of ids){
+try{await api("https://nova-ai-rho-five.vercel.app/api/chats/"+id,{method:"DELETE"})}catch(e){}
+}
+}
+chats=[];
+currentChatId=null;
+saveGuest();
+newChat();
+})();
+}
+
+function toggleSidebar(){
+$("sidebar").classList.toggle("open");
+}
+
+function toggleTheme(){
+document.body.classList.toggle("light");
+localStorage.setItem("novaTheme",document.body.classList.contains("light")?"light":"dark");
+}
+
+if(localStorage.getItem("novaTheme")==="light")document.body.classList.add("light");
+
+function renderMarkdown(element,text){
+element.innerHTML=DOMPurify.sanitize(marked.parse(text||""));
+}
+
+function addMessage(role,text,save=true){
+const welcome=$("welcome");
+if(welcome)welcome.remove();
+
+const wrap=document.createElement("div");
+wrap.className="message "+(role==="user"?"user":"assistant");
+
+const body=document.createElement("div");
+body.className="content";
+const rendered=document.createElement("div");
+
+if(role==="user")rendered.textContent=text;
+else renderMarkdown(rendered,text);
+
+body.append(rendered);
+
+if(role==="model"){
+const actions=document.createElement("div");
+actions.className="message-actions";
+const copy=document.createElement("button");
+copy.textContent="Copy";
+copy.onclick=()=>navigator.clipboard.writeText(text);
+const speak=document.createElement("button");
+speak.textContent="Read aloud";
+speak.onclick=()=>speakText(text);
+actions.append(copy,speak);
+body.append(actions);
+}
+
+wrap.append(body);
+messagesEl.append(wrap);
+messagesEl.scrollTop=messagesEl.scrollHeight;
+
+if(save&&currentChatId){
+const chat=currentChat();
+if(chat){
+chat.messages.push({role,text});
+if(chat.title==="New chat"&&role==="user"){
+chat.title=text.slice(0,35)||"New chat";
+}
+account?saveMessageToCloud(chat,role==="model"?"assistant":"user",text):saveGuest();
+renderHistory();
+}
+}
+return rendered;
+}
+
+function setLoading(value){
+isGenerating=value;
+$("sendButton").textContent=value?"Stop ■":"Send ↑";
+}
+
+function stopGeneration(){
+if(controller)controller.abort();
+controller=null;
+setLoading(false);
+}
+
+async function compressImage(file){
+if(!file.type.startsWith("image/"))throw new Error("Select an image.");
+const bitmap=await createImageBitmap(file);
+const scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+const canvas=document.createElement("canvas");
+canvas.width=Math.round(bitmap.width*scale);
+canvas.height=Math.round(bitmap.height*scale);
+canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+bitmap.close();
+const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.82));
+if(!blob)throw new Error("Image processing failed.");
+const base64=await new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onload=()=>resolve(reader.result.split(",")[1]);
+reader.onerror=reject;
+reader.readAsDataURL(blob);
+});
+return {base64,mime:"image/jpeg",preview:URL.createObjectURL(blob)};
+}
+
+$("imageInput").addEventListener("change",async()=>{
+const file=$("imageInput").files[0];
+if(!file)return;
+try{
+const result=await compressImage(file);
+selectedImage=result.base64;
+selectedMime=result.mime;
+$("previewImage").src=result.preview;
+$("preview").style.display="block";
+}catch(e){alert(e.message)}
+$("imageInput").value="";
+});
+
+function removeImage(){
+selectedImage=null;
+selectedMime=null;
+$("preview").style.display="none";
+$("previewImage").src="";
+}
+
+
+function isImageRequest(message) {
+  return /\b(generate|create|draw|make|design|banao|banado|tasveer|image|picture|photo|illustration|wallpaper|poster)\b/i.test(message);
+}
+
+async function generateNovaImage(prompt, imageBase64, imageMimeType) {
+  let chat = currentChat();
+
+  if (!chat) {
+    chat = await createChat();
+  }
+
+  const answerElement = addMessage("model", "Generating your image...", false);
+
+  try {
+    const data = await api("https://nova-ai-rho-five.vercel.app/api/generate-image", {
+      method: "POST",
+      body: JSON.stringify({
+        prompt,
+        imageBase64: imageBase64 || null,
+        imageMimeType: imageMimeType || null
+      })
+    });
+
+    answerElement.innerHTML = "";
+
+    if (data.text) {
+      const description = document.createElement("p");
+      description.textContent = data.text;
+      answerElement.append(description);
+    }
+
+    const img = document.createElement("img");
+    img.src = data.imageUrl;
+    img.alt = "Nova AI generated image";
+    img.style.width = "100%";
+    img.style.maxWidth = "500px";
+    img.style.display = "block";
+    img.style.marginTop = "12px";
+
+    const download = document.createElement("a");
+    download.href = data.imageUrl;
+    download.target = "_blank";
+    download.rel = "noopener";
+    download.textContent = "⬇ Download Image";
+    download.style.display = "inline-block";
+    download.style.marginTop = "12px";
+    download.style.padding = "10px";
+    download.style.background = "#ff8a00";
+    download.style.color = "white";
+    download.style.borderRadius = "8px";
+
+    answerElement.append(img, download);
+
+    const savedText = "Generated image: " + prompt;
+    chat.messages.push({ role: "model", text: savedText });
+
+    if (account) {
+      await saveMessageToCloud(chat, "assistant", savedText);
+    } else {
+      saveGuest();
+    }
+
+  } catch (error) {
+    answerElement.textContent = "Image Error: " + error.message;
+  }
+}
+
+async function sendMessage() {
+  if (isGenerating) {
+    stopGeneration();
+    return;
+  }
+
+  const message = input.value.trim();
+
+  if (!message && !selectedImage) return;
+
+  const imageForRequest = selectedImage;
+  const mimeForRequest = selectedMime;
+
+  if (isImageRequest(message)) {
+    input.value = "";
+    input.style.height = "42px";
+    removeImage();
+
+    addMessage("user", message);
+
+    await generateNovaImage(
+      message,
+      imageForRequest,
+      mimeForRequest
+    );
+
+    return;
+  }
+
+  // Normal Gemini chat
+  let chat = currentChat();
+
+  if (!chat) {
+    chat = await createChat();
+    if (account && !chat.cloud) return;
+  }
+
+  const history = chat.messages
+    .filter(m => ["user", "model"].includes(m.role))
+    .slice(-16)
+    .map(m => ({ role: m.role, text: m.text }));
+
+  const shownText = message || "Please describe this image.";
+
+  addMessage("user", shownText);
+
+  input.value = "";
+  input.style.height = "42px";
+  removeImage();
+
+  const answerElement = addMessage("model", "", false);
+
+  controller = new AbortController();
+  setLoading(true);
+
+  try {
+    const data = await api("https://nova-ai-rho-five.vercel.app/api/chat", {
+      method: "POST",
+      signal: controller.signal,
+      body: JSON.stringify({
+        message: shownText,
+        history,
+        imageBase64: imageForRequest,
+        imageMimeType: mimeForRequest
+      })
+    });
+
+    const answer = data.reply || "No answer received.";
+
+    renderMarkdown(answerElement, answer);
+
+    chat.messages.push({ role: "model", text: answer });
+    lastAnswer = answer;
+
+    if (account) {
+      await saveMessageToCloud(chat, "assistant", answer);
+    } else {
+      saveGuest();
+    }
+
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      answerElement.textContent = "Error: " + error.message;
+    }
+  } finally {
+    controller = null;
+    setLoading(false);
+  }
+}
+
+
+
+input.addEventListener("input",()=>{
+input.style.height="42px";
+input.style.height=Math.min(input.scrollHeight,150)+"px";
+});
+
+input.addEventListener("keydown",e=>{
+if(e.key==="Enter"&&!e.shiftKey){
+e.preventDefault();
+sendMessage();
+}
+});
+
+function speakText(text){
+if(!("speechSynthesis"in window)){
+alert("Voice output unavailable.");return;
+}
+speechSynthesis.cancel();
+const speech=new SpeechSynthesisUtterance(text);
+speech.lang="en-US";
+speechSynthesis.speak(speech);
+}
+
+function readLastAnswer(){
+if(lastAnswer)speakText(lastAnswer);
+else alert("No answer yet.");
+}
+
+function startVoiceInput(){
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Recognition){alert("Voice input is not supported in this browser.");return}
+const recognition=new Recognition();
+recognition.lang="ur-PK";
+recognition.interimResults=false;
+recognition.onresult=e=>{
+input.value+=(input.value?" ":"")+e.results[0][0].transcript;
+input.dispatchEvent(new Event("input"));
+};
+recognition.onerror=()=>alert("Please allow microphone permission.");
+recognition.start();
+}
+
+// ACCOUNT
+
+function openSettings(){
+$("settingsModal").style.display="flex";
+renderAccountPanel();
+}
+
+function closeSettings(){
+$("settingsModal").style.display="none";
+}
+
+function updateAccountStatus(){
+$("accountStatus").textContent=account?"Logged in: "+account.email:"Guest mode";
+$("topAccount").textContent=account?account.email:"Guest";
+}
+
+let authMode = "login";
+
+function renderAccountPanel() {
+  const panel = document.getElementById("accountPanel");
+  if (!panel) return;
+
+  if (account) {
+    panel.innerHTML = `
+      <h3>Account</h3>
+      <p>Logged in as: ${account.email || ""}</p>
+      <button onclick="logoutAccount()">Logout</button>
+    `;
+    return;
+  }
+
+  panel.innerHTML = `
+    <h3>${authMode === "login" ? "Login to Nova AI" : "Create your account"}</h3>
+
+    <div style="display:flex;gap:8px;margin:12px 0">
+      <button onclick="switchAuthMode('login')">Login</button>
+      <button onclick="switchAuthMode('register')">Sign Up</button>
+    </div>
+
+    <input id="authEmail" type="email" placeholder="Email address">
+
+    <input id="authPassword" type="password" placeholder="Password">
+
+    ${authMode === "register" ? `
+      <input id="authConfirmPassword" type="password" placeholder="Confirm password">
+    ` : ""}
+
+    <button id="authSubmit" onclick="authenticateAccount('${authMode}')">
+      ${authMode === "login" ? "Login" : "Create Account"}
+    </button>
+
+    <p id="authMessage"></p>
+  `;
+}
+
+function switchAuthMode(mode) {
+  authMode = mode;
+  renderAccountPanel();
+}
+
+async function authenticateAccount(mode) {
+  const email = document.getElementById("authEmail")?.value.trim();
+  const password = document.getElementById("authPassword")?.value;
+  const message = document.getElementById("authMessage");
+  const button = document.getElementById("authSubmit");
+
+  if (!email || !password) {
+    message.textContent = "Email aur password enter karein.";
+    return;
+  }
+
+  if (mode === "register") {
+    const confirmPassword =
+      document.getElementById("authConfirmPassword")?.value;
+
+    if (password.length < 8) {
+      message.textContent = "Password kam az kam 8 characters ka hona chahiye.";
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      message.textContent = "Passwords match nahi karte.";
+      return;
+    }
+  }
+
+  button.disabled = true;
+  message.textContent = "Please wait...";
+
+  try {
+    const result = await api(`/api/${mode}`, {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
+
+    if (result.token) {
+      localStorage.setItem("novaToken", result.token);
+      token = result.token;
+      account = result.user || { email };
+
+      await loadChats();
+      updateAccountStatus();
+      renderAccountPanel();
+      closeSettings();
+      newChat();
+    } else if (mode === "register" && result.verificationRequired) {
+      message.textContent = "Please email verify karein, phir login karein.";
+    } else {
+      message.textContent = result.error || "Authentication failed.";
+    }
+  } catch (error) {
+    message.textContent = error.message || "Something went wrong.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function checkAccount(){
+if(!token){
+account=null;
+updateAccountStatus();
+loadGuest();
+return;
+}
+try{
+const data=await api("https://nova-ai-rho-five.vercel.app/api/me");
+account=data.user;
+}catch(error){
+token="";
+account=null;
+localStorage.removeItem("novaToken");
+}
+updateAccountStatus();
+await loadChats();
+}
+
+function logoutAccount(){
+if(!confirm("Logout from this account?"))return;
+token="";
+account=null;
+localStorage.removeItem("novaToken");
+currentChatId=null;
+loadGuest();
+updateAccountStatus();
+renderAccountPanel();
+closeSettings();
+newChat();
+}
+
+renderHistory();
+checkAccount();
+</script>
+</body>
+</html>
