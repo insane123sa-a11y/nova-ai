@@ -523,20 +523,35 @@ async function generateNovaImage(prompt, imageBase64, imageMimeType) {
     img.style.display = "block";
     img.style.marginTop = "12px";
 
-    const download = document.createElement("a");
-    download.href = data.imageUrl;
-    download.target = "_blank";
-    download.rel = "noopener";
-    download.textContent = "⬇ Download Image";
-    download.style.display = "inline-block";
-    download.style.marginTop = "12px";
-    download.style.padding = "10px";
-    download.style.background = "#ff8a00";
-    download.style.color = "white";
-    download.style.borderRadius = "8px";
+const download = document.createElement("button");
+download.textContent = "⬇ Download Image";
+download.style.display = "inline-block";
+download.style.marginTop = "12px";
+download.style.padding = "10px 14px";
+download.style.background = "#ff8a00";
+download.style.color = "#000";
+download.style.border = "none";
+download.style.borderRadius = "8px";
+download.style.fontWeight = "600";
+download.style.cursor = "pointer";
 
-    answerElement.append(img, download);
-
+download.onclick = async () => {
+  try {
+    const res = await fetch(data.imageUrl);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = "nova-ai-image.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(blobUrl);
+  } catch (e) {
+    window.open(data.imageUrl, "_blank");
+  }
+};
+answerElement.append(img, download);
     const savedText = "Generated image: " + prompt;
     chat.messages.push({ role: "model", text: savedText });
 
