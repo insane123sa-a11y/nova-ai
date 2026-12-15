@@ -735,7 +735,14 @@ sendMessage();
 }
 });
 
+
 function speakText(text) {
+
+  if (window.AndroidDownloader) {
+    window.AndroidDownloader.speak(text);
+    return;
+  }
+
   if (!("speechSynthesis" in window)) {
     alert("Voice output unavailable.");
     return;
@@ -745,7 +752,6 @@ function speakText(text) {
 
   const speech = new SpeechSynthesisUtterance(text);
 
-  // Detect language from the answer
   const urduPattern = /[\u0600-\u06FF]/;
   const hindiPattern = /[\u0900-\u097F]/;
 
@@ -757,21 +763,50 @@ function speakText(text) {
     speech.lang = "en-US";
   }
 
-  const voices = speechSynthesis.getVoices();
-
-  const selectedVoice = voices.find(voice =>
-    voice.lang.toLowerCase() === speech.lang.toLowerCase()
-  );
-
-  if (selectedVoice) {
-    speech.voice = selectedVoice;
-  }
-
-  speech.rate = 1;
-  speech.pitch = 1;
-
   speechSynthesis.speak(speech);
 }
+
+function startVoiceInput() {
+
+  if (window.AndroidDownloader) {
+    window.AndroidDownloader.startVoiceInput();
+    return;
+  }
+
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    alert("Voice input unavailable.");
+    return;
+  }
+
+  const recognition = new Recognition();
+
+  recognition.lang = "ur-PK";
+  recognition.interimResults = false;
+
+  recognition.onresult = e => {
+    input.value +=
+      (input.value ? " " : "") +
+      e.results[0][0].transcript;
+
+    input.dispatchEvent(new Event("input"));
+  };
+
+  recognition.start();
+}
+
+window.onNativeVoiceResult = function(text) {
+
+  if (!text) return;
+
+  input.value +=
+    (input.value ? " " : "") + text;
+
+  input.dispatchEvent(new Event("input"));
+};
 
 function readLastAnswer() {
   if (lastAnswer) {
@@ -786,19 +821,77 @@ if(lastAnswer)speakText(lastAnswer);
 else alert("No answer yet.");
 }
 
-function startVoiceInput(){
-const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!Recognition){alert("Voice input is not supported in this browser.");return}
-const recognition=new Recognition();
-recognition.lang="ur-PK";
-recognition.interimResults=false;
-recognition.onresult=e=>{
-input.value+=(input.value?" ":"")+e.results[0][0].transcript;
-input.dispatchEvent(new Event("input"));
-};
-recognition.onerror=()=>alert("Please allow microphone permission.");
-recognition.start();
+function speakText(text) {
+
+  if (window.AndroidDownloader) {
+    window.AndroidDownloader.speak(text);
+    return;
+  }
+
+  if (!("speechSynthesis" in window)) {
+    alert("Voice output unavailable.");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+
+  const urduPattern = /[\u0600-\u06FF]/;
+  const hindiPattern = /[\u0900-\u097F]/;
+
+  if (urduPattern.test(text)) {
+    speech.lang = "ur-PK";
+  } else if (hindiPattern.test(text)) {
+    speech.lang = "hi-IN";
+  } else {
+    speech.lang = "en-US";
+  }
+
+  speechSynthesis.speak(speech);
 }
+
+function startVoiceInput() {
+
+  if (window.AndroidDownloader) {
+    window.AndroidDownloader.startVoiceInput();
+    return;
+  }
+
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    alert("Voice input unavailable.");
+    return;
+  }
+
+  const recognition = new Recognition();
+
+  recognition.lang = "ur-PK";
+  recognition.interimResults = false;
+
+  recognition.onresult = e => {
+    input.value +=
+      (input.value ? " " : "") +
+      e.results[0][0].transcript;
+
+    input.dispatchEvent(new Event("input"));
+  };
+
+  recognition.start();
+}
+
+window.onNativeVoiceResult = function(text) {
+
+  if (!text) return;
+
+  input.value +=
+    (input.value ? " " : "") + text;
+
+  input.dispatchEvent(new Event("input"));
+};
 
 // ACCOUNT
 
