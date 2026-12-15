@@ -421,7 +421,7 @@ app.post("/api/chat", optionalAuth, async (req, res) => {
 
     contents.push({ role: "user", parts });
 
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash-lite";
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -446,13 +446,17 @@ app.post("/api/chat", optionalAuth, async (req, res) => {
       }
     );
 
-    const result = await response.json();
+const result = await response.json();
 
-    if (!response.ok) {
-      return res.status(502).json({
-        error: result.error?.message || "Gemini API error."
-      });
-    }
+if (!response.ok) {
+  console.error("Gemini API Status:", response.status);
+  console.error("Gemini API Error:", result.error);
+
+  return res.status(502).json({
+    error: result.error?.message || "Gemini API error.",
+    status: response.status
+  });
+}
 
     const reply = result.candidates?.[0]?.content?.parts
       ?.map(p => p.text || "").join("") || "No response received.";

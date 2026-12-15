@@ -159,7 +159,7 @@ let token=localStorage.getItem("novaToken")||"";
 let account=null;
 
 
-const API_BASE = "";
+const API_BASE = "https://nova-ai-rho-five.vercel.app";
 
 async function api(url, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -172,7 +172,11 @@ async function api(url, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const response = await fetch(API_BASE + url, {
+  const requestUrl = url.startsWith("http")
+    ? url
+    : API_BASE + url;
+
+  const response = await fetch(requestUrl, {
     ...options,
     headers
   });
@@ -180,7 +184,7 @@ async function api(url, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || "Request failed");
+    throw new Error(data.error || `Request failed (${response.status})`);
   }
 
   return data;
@@ -731,14 +735,50 @@ sendMessage();
 }
 });
 
-function speakText(text){
-if(!("speechSynthesis"in window)){
-alert("Voice output unavailable.");return;
+function speakText(text) {
+  if (!("speechSynthesis" in window)) {
+    alert("Voice output unavailable.");
+    return;
+  }
+
+  speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+
+  // Detect language from the answer
+  const urduPattern = /[\u0600-\u06FF]/;
+  const hindiPattern = /[\u0900-\u097F]/;
+
+  if (urduPattern.test(text)) {
+    speech.lang = "ur-PK";
+  } else if (hindiPattern.test(text)) {
+    speech.lang = "hi-IN";
+  } else {
+    speech.lang = "en-US";
+  }
+
+  const voices = speechSynthesis.getVoices();
+
+  const selectedVoice = voices.find(voice =>
+    voice.lang.toLowerCase() === speech.lang.toLowerCase()
+  );
+
+  if (selectedVoice) {
+    speech.voice = selectedVoice;
+  }
+
+  speech.rate = 1;
+  speech.pitch = 1;
+
+  speechSynthesis.speak(speech);
 }
-speechSynthesis.cancel();
-const speech=new SpeechSynthesisUtterance(text);
-speech.lang="en-US";
-speechSynthesis.speak(speech);
+
+function readLastAnswer() {
+  if (lastAnswer) {
+    speakText(lastAnswer);
+  } else {
+    alert("No answer yet.");
+  }
 }
 
 function readLastAnswer(){
@@ -911,6 +951,21 @@ newChat();
 
 renderHistory();
 checkAccount();
+document.addEventListener("click", function(event) {
+  if (window.innerWidth > 700) return;
+
+  const sidebar = $("sidebar");
+  const menuButton = document.querySelector(".mobile-menu");
+
+  if (!sidebar.classList.contains("open")) return;
+
+  if (
+    !sidebar.contains(event.target) &&
+    !menuButton.contains(event.target)
+  ) {
+    sidebar.classList.remove("open");
+  }
+});
 </script>
 </body>
 </html>
